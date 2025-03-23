@@ -1,6 +1,10 @@
 import { createBrowserRouter } from "react-router";
-import Transactions, { loader } from "./routes/transactions";
 import App from "./root";
+import Banks, { loader as banksLoader } from "./routes/banks";
+import Categories, { loader as categoriesLoader } from "./routes/categories";
+import Transactions, {
+  loader as transactionsLoader,
+} from "./routes/transactions";
 
 export const router = createBrowserRouter([
   {
@@ -10,7 +14,17 @@ export const router = createBrowserRouter([
       {
         path: "transactions",
         Component: Transactions,
-        loader: loader,
+        loader: transactionsLoader,
+      },
+      {
+        path: "banks",
+        Component: Banks,
+        loader: banksLoader,
+      },
+      {
+        path: "categories",
+        Component: Categories,
+        loader: categoriesLoader,
       },
     ],
   },

@@ -7,7 +7,7 @@ export async function loader() {
 }
 
 export default function Transactions() {
-  const transactions: {
+  const data: {
     id: number;
     date: string;
     description: string;
@@ -24,7 +24,7 @@ export default function Transactions() {
         </tr>
       </thead>
       <tbody>
-        {transactions.map((t) => (
+        {data.map((t) => (
           <tr>
             <th>{t.date}</th>
             <td>{t.description}</td>
