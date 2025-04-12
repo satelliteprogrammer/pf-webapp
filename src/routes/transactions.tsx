@@ -1,24 +1,26 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   PaginationState,
+  ColumnFiltersState,
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
+import { DebounceInput } from "react-debounce-input";
 
 const PageSize = 30;
 
-async function loader(page = 0) {
-  const limit = PageSize;
-  const offset = page * PageSize;
+async function loader(page = 0, category: string | undefined = "") {
+  const url = new URL("http://localhost:9000/transactions");
+  url.search = new URLSearchParams({
+    limit: String(PageSize),
+    offset: String(page * PageSize),
+    ...(category !== "" && { category: category }),
+  }).toString();
 
-  return await fetch(
-    `http://localhost:9000/transactions?limit=${limit}&offset=${offset}`
-  ).then((response) => {
-    return response.json();
-  });
+  return await fetch(url).then((response) => response.json());
 }
 
 type Transaction = {
@@ -26,14 +28,22 @@ type Transaction = {
   date: string;
   description: string;
   value: number;
+  category: string;
 };
 
 const columnHelper = createColumnHelper<Transaction>();
 
 const columns = [
-  columnHelper.accessor("date", {}),
-  columnHelper.accessor("description", {}),
-  columnHelper.accessor("value", {}),
+  columnHelper.accessor("date", {
+    enableColumnFilter: false,
+  }),
+  columnHelper.accessor("description", {
+    enableColumnFilter: false,
+  }),
+  columnHelper.accessor("value", {
+    enableColumnFilter: false,
+  }),
+  columnHelper.accessor("category", {}),
 ];
 
 export default function Transactions() {
@@ -41,11 +51,20 @@ export default function Transactions() {
     pageIndex: 0,
     pageSize: PageSize,
   });
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+    {
+      id: "category",
+      value: "",
+    },
+  ]);
 
-  // const data: Transaction[] = useLoaderData<typeof loader>();
-  const { isPending, data } = useQuery({
-    queryKey: ["transactions", pagination.pageIndex],
-    queryFn: () => loader(pagination.pageIndex),
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["transactions", pagination.pageIndex, columnFilters],
+    queryFn: () =>
+      loader(
+        pagination.pageIndex,
+        columnFilters.find((filter) => filter.id == "category")!.value as string
+      ),
     placeholderData: keepPreviousData,
   });
 
@@ -53,18 +72,24 @@ export default function Transactions() {
     columns,
     data,
     getCoreRowModel: getCoreRowModel(),
-    // getPaginationRowModel: getPaginationRowModel(), // not needed for server-side pagination
     manualPagination: true,
+    manualFiltering: true,
     // rowCount: , // TODO: get this from the server
     pageCount: -1,
     onPaginationChange: setPagination,
+    onColumnFiltersChange: setColumnFilters,
     state: {
       pagination,
+      columnFilters,
     },
   });
 
   if (isPending) {
     return <div>Loading...</div>;
+  }
+
+  if (isError) {
+    return <div>Error loading transactions</div>;
   }
 
   return (
@@ -75,12 +100,24 @@ export default function Transactions() {
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
                 <th key={header.id}>
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
+                  {header.isPlaceholder ? null : (
+                    <>
+                      {flexRender(
                         header.column.columnDef.header,
                         header.getContext()
                       )}
+                      {header.column.getCanFilter() ? (
+                        <div>
+                          <DebounceInput
+                            debounceTimeout={275}
+                            onChange={(e) =>
+                              header.column.setFilterValue(e.target.value)
+                            }
+                          />
+                        </div>
+                      ) : null}
+                    </>
+                  )}
                 </th>
               ))}
             </tr>
