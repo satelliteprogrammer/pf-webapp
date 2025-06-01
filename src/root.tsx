@@ -1,5 +1,5 @@
-import "./root.css";
 import { NavLink, Outlet } from "react-router";
+import "./root.css";
 
 export default function App() {
   return (
