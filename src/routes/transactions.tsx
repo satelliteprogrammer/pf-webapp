@@ -12,6 +12,14 @@ import { DebounceInput } from "react-debounce-input";
 
 const PageSize = 30;
 
+type Transaction = {
+  id: number;
+  date: string;
+  description: string;
+  value: number;
+  category: string;
+};
+
 async function loader(page = 0, category: string | undefined = "") {
   const url = new URL("http://localhost:9000/transactions");
   url.search = new URLSearchParams({
@@ -20,16 +28,13 @@ async function loader(page = 0, category: string | undefined = "") {
     ...(category !== "" && { category: category }),
   }).toString();
 
-  return await fetch(url).then((response) => response.json());
+  return await fetch(url).then(async (response) => {
+    return {
+      transactions: (await response.json()) as Transaction[],
+      totalCount: response.headers.get("x-total-count"),
+    };
+  });
 }
-
-type Transaction = {
-  id: number;
-  date: string;
-  description: string;
-  value: number;
-  category: string;
-};
 
 const columnHelper = createColumnHelper<Transaction>();
 
@@ -70,12 +75,11 @@ export default function Transactions() {
 
   const table = useReactTable({
     columns,
-    data,
+    data: data?.transactions ?? [],
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
     manualFiltering: true,
-    // rowCount: , // TODO: get this from the server
-    pageCount: -1,
+    rowCount: data?.totalCount ? +data.totalCount : undefined,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     state: {
