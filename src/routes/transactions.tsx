@@ -7,8 +7,9 @@ import {
   PaginationState,
   useReactTable,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { DebounceInput } from "react-debounce-input";
+import { CategoryContext } from "../store/CategoryContext";
 
 const PageSize = 30;
 
@@ -38,20 +39,42 @@ async function loader(page = 0, category: string | undefined = "") {
 
 const columnHelper = createColumnHelper<Transaction>();
 
-const columns = [
-  columnHelper.accessor("date", {
-    enableColumnFilter: false,
-  }),
-  columnHelper.accessor("description", {
-    enableColumnFilter: false,
-  }),
-  columnHelper.accessor("value", {
-    enableColumnFilter: false,
-  }),
-  columnHelper.accessor("category", {}),
-];
-
 export default function Transactions() {
+  const categories = useContext(CategoryContext);
+
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor("date", {
+        header: "Date",
+        enableColumnFilter: false,
+      }),
+      columnHelper.accessor("description", {
+        header: "Description",
+        enableColumnFilter: false,
+      }),
+      columnHelper.accessor("value", {
+        header: "Value",
+        enableColumnFilter: false,
+      }),
+      columnHelper.accessor("category", {
+        header: "Category",
+        cell: (props) => {
+          console.log(props.getValue());
+          return (
+            <select value={props.getValue()}>
+              {categories.map((category) => (
+                <option key={category.name} value={category.name}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          );
+        },
+      }),
+    ],
+    [categories]
+  );
+
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: PageSize,
@@ -86,6 +109,7 @@ export default function Transactions() {
       pagination,
       columnFilters,
     },
+    debugTable: true,
   });
 
   if (isPending) {

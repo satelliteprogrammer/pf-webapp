@@ -1,16 +1,18 @@
 import { useLoaderData } from "react-router";
 
-export async function loader() {
-  return await fetch(`http://localhost:9000/categories`).then((response) => {
+type Category = {
+  name: string;
+  group: { name: string } | undefined;
+};
+
+export async function loader(): Promise<Category[]> {
+  return fetch(`http://localhost:9000/categories`).then((response) => {
     return response.json();
   });
 }
 
 export default function Categories() {
-  const data: {
-    name: string;
-    group: { name: string } | undefined;
-  }[] = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
 
   return (
     <table>
