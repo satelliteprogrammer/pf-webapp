@@ -12,9 +12,9 @@ const queryClient = new QueryClient();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <CategoryContext value={await categoriesLoader()}>
+      <CategoryContext.Provider value={await categoriesLoader()}>
         <RouterProvider router={router} />
-      </CategoryContext>
+      </CategoryContext.Provider>
     </QueryClientProvider>
   </StrictMode>
 );

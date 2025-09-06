@@ -6,9 +6,13 @@ type Category = {
 };
 
 export async function loader(): Promise<Category[]> {
-  return fetch(`http://localhost:9000/categories`).then((response) => {
-    return response.json();
-  });
+  return [
+    { name: "Books", group: { name: "Media" } },
+    { name: "Movies", group: { name: "Media" } },
+    { name: "Groceries", group: { name: "Shopping" } },
+    { name: "Electronics", group: { name: "Shopping" } },
+    { name: "Misc", group: undefined }
+  ];
 }
 
 export default function Categories() {
